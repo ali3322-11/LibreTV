@@ -1,0 +1,158 @@
+/*
+ * 全屏宽自适应（最后加载，覆盖各主题/平板的固定断点）
+ *
+ * 旧问题：断点只到 1025px、内容区封顶 1280px、网格固定列数。
+ * 窗口变大变小时卡片大小忽大忽小（1280px 时豆瓣卡 184px，
+ * 拉到 1600px 反而缩成 148px），1920px 以上再拉宽毫无变化，
+ * 电视上两边留白、字小；769–1100px 时 240px 侧边栏又挤占内容。
+ *
+ * 这里改成流式：卡片最小宽度随屏宽 clamp 缩放，列数由
+ * auto-fill 自动决定，容器不再封顶，侧边栏中屏收成图标条、
+ * 大屏按比例放宽。任何宽度下卡片大小单调变化，不跳变。
+ */
+
+:root {
+    --sidebar-w: 240px;
+}
+
+/* ---------- 侧边栏 / 主内容 / 分类条联动 ---------- */
+.yt-sidebar { width: var(--sidebar-w); }
+.yt-main { margin-left: var(--sidebar-w); }
+.yt-chips { left: var(--sidebar-w); }
+body.sidebar-collapsed .yt-main { margin-left: 0; }
+body.sidebar-collapsed .yt-chips { left: 0; }
+/* 移动端侧边栏是抽屉，主内容不留边距（本文件后加载，必须显式盖回） */
+@media (max-width: 768px) {
+    .yt-main { margin-left: 0; }
+    .yt-chips { left: 0; }
+}
+
+/* 中屏（小笔记本 / 平板横屏）：侧边栏收成图标条，把宽度还给内容 */
+@media (min-width: 769px) and (max-width: 1100px) {
+    :root { --sidebar-w: 76px; }
+    .yt-sidebar { padding: 16px 10px; }
+    .yt-nav-item { justify-content: center; padding: 12px 0; }
+    .yt-nav-item span { display: none; }
+}
+
+/* 大屏 / 电视：侧边栏、顶栏搜索按比例放宽，字号跟上观看距离 */
+@media (min-width: 1600px) {
+    :root { --sidebar-w: clamp(240px, 14vw, 320px); }
+    .yt-nav-item { font-size: 1.05rem; padding: 13px 16px; }
+    .yt-chip { font-size: 1rem; padding: 9px 20px; }
+    .yt-logo { font-size: 1.3rem; }
+}
+.yt-topbar-center { max-width: clamp(320px, 44vw, 780px); }
+.yt-search-wrap { max-width: 100%; }
+
+/* ---------- 主内容区与容器：去掉 1280px 封顶 ---------- */
+.yt-main {
+    padding-left: clamp(14px, 2.2vw, 44px);
+    padding-right: clamp(14px, 2.2vw, 44px);
+}
+#doubanArea > div,
+#resultsArea > div,
+.douban-container,
+.search-results-container {
+    width: 100%;
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* 页脚跟主内容对齐，不再钻到侧边栏底下（仅首页有 page-bg） */
+@media (min-width: 769px) {
+    body.page-bg .footer {
+        width: calc(100% - var(--sidebar-w));
+        margin-left: var(--sidebar-w);
+    }
+    body.page-bg.sidebar-collapsed .footer {
+        width: 100%;
+        margin-left: 0;
+    }
+}
+
+/* ---------- 流式网格：列数自动，卡片大小随屏宽平滑缩放 ---------- */
+#douban-results {
+    grid-template-columns: repeat(auto-fill, minmax(min(42vw, clamp(138px, 11vw, 212px)), 1fr)) !important;
+    gap: clamp(10px, 1vw, 18px);
+}
+#results {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(232px, 20vw, 300px)), 1fr)) !important;
+    gap: clamp(12px, 1.2vw, 20px);
+}
+.search-results-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(232px, 20vw, 300px)), 1fr));
+}
+/* 选集 / 详情弹窗里的集数格 */
+#episodesList,
+#modalContent .grid {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important;
+}
+
+/* ---------- Netflix 行：卡片宽度随屏宽缩放，不再固定 158px ---------- */
+.nf-card,
+.nf-card-loading {
+    width: clamp(118px, 11.5vw, 218px);
+}
+.nf-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 158 / 224;
+}
+.nf-card-loading {
+    height: auto;
+    aspect-ratio: 158 / 224;
+}
+.nf-row-title { font-size: clamp(16px, 1.35vw, 25px); }
+.nf-card .t { font-size: clamp(13px, 0.95vw, 17px); }
+.nf-card .r { font-size: clamp(12px, 0.85vw, 15px); }
+.nf-row-scroll, .nf-row-title {
+    padding-left: clamp(4px, 1vw, 20px);
+    padding-right: clamp(4px, 1vw, 20px);
+}
+
+/* ---------- Hero：高度/标题随屏宽缩放，大屏不再封顶 640px/56px ---------- */
+.nf-hero {
+    height: clamp(320px, 58vh, 780px);
+    min-height: 0;
+    max-height: none;
+    margin-left: calc(-1 * clamp(14px, 2.2vw, 44px));
+    margin-right: calc(-1 * clamp(14px, 2.2vw, 44px));
+}
+.nf-hero-content { max-width: min(680px, 92%); }
+.nf-hero-title { font-size: clamp(32px, 4.2vw, 74px); }
+.nf-hero-desc { font-size: clamp(14px, 1.05vw, 19px); }
+.nf-hero-meta { font-size: clamp(14px, 1vw, 18px); }
+@media (max-width: 768px) {
+    .nf-hero { height: clamp(300px, 46vh, 460px); }
+}
+
+/* ---------- 弹窗 / 面板：小屏不溢出，大屏不过分拉宽 ---------- */
+#modal > div,
+#passwordModal > div,
+#disclaimerModal > div {
+    width: min(896px, 94vw);
+    padding: clamp(18px, 3vw, 32px);
+}
+#passwordModal > div,
+#disclaimerModal > div {
+    width: min(448px, 94vw);
+}
+#settingsPanel, #historyPanel {
+    width: min(340px, 88vw);
+}
+
+/* ---------- 播放页：容器随屏宽放宽，播放器严格 16:9 ---------- */
+.player-container {
+    width: min(1440px, 96vw);
+    max-width: none;
+}
+#player {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: calc(100dvh - 130px);
+}
+@media (min-width: 1600px) {
+    .episode-btn { font-size: 1.05rem; padding: 0.8rem 1.1rem; }
+}
